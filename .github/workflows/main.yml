@@ -1,4 +1,3 @@
-
 name: Build PoraBuilder APK (ARM64)
 
 on:
@@ -79,4 +78,3 @@ jobs:
       - name: Remove Firebase config
         if: always()
         run: rm -f source/app/google-services.json
-        
