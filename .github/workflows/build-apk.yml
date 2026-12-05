@@ -11,22 +11,50 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack project
+      - name: Arrange files into an Android project
         run: |
-          mkdir -p project
-          unzip -q -o pora-studio-android.zip -d project
-          ls -la project
+          set -e
+          A=project/app/src/main
+          mkdir -p $A/java/app/pora/studio $A/res/values $A/res/values-night $A/res/mipmap-anydpi $A/res/drawable $A/assets
+          cp settings.gradle gradle.properties project/
+          cp build.gradle project/app/build.gradle
+          cp AndroidManifest.xml $A/
+          cp MainActivity.java $A/java/app/pora/studio/
+          cp strings.xml colors.xml $A/res/values/
+          cp themes.xml $A/res/values-night/
+          cp ic_launcher.xml $A/res/mipmap-anydpi/
+          cp ic_launcher_foreground.xml $A/res/drawable/
+          cp index.html $A/assets/
+          cat > project/build.gradle <<'PORA_EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          PORA_EOF
+          cat > $A/res/values/themes.xml <<'PORA_EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/surface</item>
+                  <item name="android:statusBarColor">@color/surface</item>
+                  <item name="android:navigationBarColor">@color/surface</item>
+                  <item name="android:windowLightStatusBar">true</item>
+              </style>
+          </resources>
+          PORA_EOF
+          find project -type f | sort
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Build debug APK
         working-directory: project
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
