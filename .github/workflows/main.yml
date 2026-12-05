@@ -1,3 +1,4 @@
+
 name: Build PoraBuilder APK (ARM64)
 
 on:
@@ -19,29 +20,38 @@ jobs:
     name: Build ARM64 Debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+
     env:
       INCLUDE_LLAMA_ASSETS: "false"
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"
 
     steps:
-      - name: Checkout source
+      - name: Checkout PoraStudio configuration
         uses: actions/checkout@v4
+
+      - name: Download Android source code
+        uses: actions/checkout@v4
+        with:
+          repository: appdevforall/CodeOnTheGo
+          ref: stage
+          path: source
 
       - name: Install Flox
         uses: flox/install-flox-action@v2
 
-      - name: Check required Firebase config
+      - name: Setup Firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::Missing repository secret GOOGLE_SERVICES_JSON. Add the google-services.json content for this Android app in Settings > Secrets and variables > Actions."
+            echo "::error::Missing GOOGLE_SERVICES_JSON secret"
             exit 1
           fi
-          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          test -s app/google-services.json
+          printf '%s' "$GOOGLE_SERVICES_JSON" > source/app/google-services.json
+          test -s source/app/google-services.json
 
       - name: Build ARM64 APK
+        working-directory: source
         run: |
           flox activate -d flox/base -- ./gradlew :app:assembleV8Debug \
             --no-daemon \
@@ -51,15 +61,14 @@ jobs:
       - name: Locate APK
         id: apk
         run: |
-          APK="$(find app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          APK="$(find source/app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
           if [ -z "$APK" ]; then
-            echo "::error::Build completed but no APK was found."
+            echo "::error::APK not found"
             exit 1
           fi
           echo "path=$APK" >> "$GITHUB_OUTPUT"
-          echo "Found APK: $APK"
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: PoraBuilder-ARM64-debug
@@ -67,7 +76,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Remove temporary Firebase config
+      - name: Remove Firebase config
         if: always()
-        run: rm -f app/google-services.json
+        run: rm -f source/app/google-services.json
         
