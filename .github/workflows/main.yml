@@ -1,3 +1,4 @@
+
 name: Build PoraBuilder APK (ARM64)
 
 on:
@@ -25,10 +26,10 @@ jobs:
       GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8"
 
     steps:
-      - name: Checkout PoraStudio configuration
+      - name: Checkout configuration
         uses: actions/checkout@v4
 
-      - name: Download Android source code
+      - name: Download Android source
         uses: actions/checkout@v4
         with:
           repository: appdevforall/CodeOnTheGo
@@ -38,16 +39,14 @@ jobs:
       - name: Install Flox
         uses: flox/install-flox-action@v2
 
-      - name: Setup Firebase
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      - name: Disable Google Services plugin
+        working-directory: source
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::Missing GOOGLE_SERVICES_JSON secret"
+          sed -i '/alias(libs.plugins.google.services)/d' app/build.gradle.kts
+          if grep -q 'alias(libs.plugins.google.services)' app/build.gradle.kts; then
+            echo "Could not disable Google Services"
             exit 1
           fi
-          printf '%s' "$GOOGLE_SERVICES_JSON" > source/app/google-services.json
-          test -s source/app/google-services.json
 
       - name: Build ARM64 APK
         working-directory: source
@@ -62,7 +61,7 @@ jobs:
         run: |
           APK="$(find source/app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
           if [ -z "$APK" ]; then
-            echo "::error::APK not found"
+            echo "APK not found"
             exit 1
           fi
           echo "path=$APK" >> "$GITHUB_OUTPUT"
@@ -74,7 +73,4 @@ jobs:
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
-
-      - name: Remove Firebase config
-        if: always()
-        run: rm -f source/app/google-services.json
+          
