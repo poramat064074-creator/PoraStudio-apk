@@ -1,9 +1,0 @@
-{
-  "project": "Code on the Go",
-  "repository": "https://github.com/appdevforall/CodeOnTheGo",
-  "branch": "stage",
-  "commit": "e4530964e425c81a6fd1ec251bc4df206b9efeab",
-  "license": "GPL-3.0",
-  "checked_at": "2026-12-05",
-  "note": "Source was inspected via GitHub API. Full repository archive was not downloaded or built in this environment."
-}
