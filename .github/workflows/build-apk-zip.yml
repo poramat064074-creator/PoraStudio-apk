@@ -1,64 +1,36 @@
-
-name: Build PoraStudio APK
+name: Build APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-
-permissions:
-  contents: read
+    branches: [main, master]
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - name: Unpack project
+        run: |
+          mkdir -p project
+          unzip -q -o pora-studio-android.zip -d project
+          ls -la project
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install Android packages
+      - name: Build debug APK
+        working-directory: project
         run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Prepare project
-        run: |
-          mkdir -p app/src/main/java/app/pora/studio
-          mkdir -p app/src/main/assets
-          mkdir -p app/src/main/res/values
-          mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/mipmap-anydpi-v26
-
-          cp AndroidManifest.xml app/src/main/
-          cp MainActivity.java app/src/main/java/app/pora/studio/
-          cp index.html app/src/main/assets/
-          cp colors.xml app/src/main/res/values/
-          cp strings.xml app/src/main/res/values/
-          cp themes.xml app/src/main/res/values/
-          cp ic_launcher_foreground.xml app/src/main/res/drawable/
-          cp ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build APK
-        run: ./gradlew --no-daemon assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: PoraStudio-APK
-          path: app/build/outputs/apk/debug/*.apk
+          name: PoraStudio-apk
+          path: project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           
