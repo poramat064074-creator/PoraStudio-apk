@@ -11,10 +11,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Unpack project
+      - name: Unpack project from the uploaded zip
         run: |
+          ls -la
+          pick=""
+          fallback=""
+          for z in ./*.zip ./*.ZIP; do
+            [ -f "$z" ] || continue
+            list=$(unzip -Z1 "$z" 2>/dev/null || true)
+            case "$list" in
+              *app/src/main/res/drawable-nodpi/ic_launcher_foreground.png*) pick="$z"; break ;;
+            esac
+            case "$list" in
+              *app/build.gradle*) [ -n "$fallback" ] || fallback="$z" ;;
+            esac
+          done
+          [ -n "$pick" ] || pick="$fallback"
+          if [ -z "$pick" ]; then
+            echo "::error::ไม่พบไฟล์ .zip ของโปรเจกต์ที่รากของ repo ให้อัปโหลดไฟล์ pora-studio-android.zip ขึ้นไปทั้งก้อน (ห้ามแตกไฟล์)"
+            exit 1
+          fi
+          echo "ใช้ไฟล์: $pick"
+          rm -rf project
           mkdir -p project
-          unzip -q -o pora-studio-android.zip -d project
+          unzip -q -o "$pick" -d project
+          if [ ! -f project/gradlew ]; then
+            g=$(find project -maxdepth 2 -name gradlew -print -quit)
+            if [ -z "$g" ]; then
+              echo "::error::ในไฟล์ zip ไม่พบ gradlew"
+              exit 1
+            fi
+            mv "$(dirname "$g")" project_inner
+            rm -rf project
+            mv project_inner project
+          fi
           ls -la project
 
       - uses: actions/setup-java@v4
